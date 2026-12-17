@@ -70,7 +70,10 @@ function stored(value) {
   }
 }
 
-function show(html) {
+// Solange der Browser die Passwortseite noch liest, übergeht er document.open(), und document.write()
+// hängt den Baukasten unter die Passwortseite. Mit gemerktem Schlüssel ist das Entschlüsseln oft schneller.
+async function show(html) {
+  if (document.readyState !== "complete") await new Promise((done) => window.addEventListener("load", done, { once: true }));
   document.open();
   document.write(html);
   document.close();
@@ -81,7 +84,7 @@ async function openWithSavedKey() {
   if (!saved) return;
   try {
     const key = await crypto.subtle.importKey("raw", fromB64(saved), "AES-GCM", true, ["decrypt"]);
-    show(await decrypt(payload, key));
+    await show(await decrypt(payload, key));
   } catch {
     stored(null); // neues Passwort seit dem letzten Besuch
   }
@@ -104,7 +107,7 @@ document.getElementById("gate").addEventListener("submit", async (event) => {
     return;
   }
   if (document.getElementById("remember").checked) stored(toB64(new Uint8Array(await crypto.subtle.exportKey("raw", key))));
-  show(html);
+  await show(html);
 });
 
 if (window.crypto?.subtle) openWithSavedKey();
